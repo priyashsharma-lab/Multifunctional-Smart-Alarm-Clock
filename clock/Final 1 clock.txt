@@ -1,0 +1,719 @@
+#include <DFRobotDFPlayerMini.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#include <LiquidCrystal.h>
+#include <SoftwareSerial.h>
+#include <DS3231.h>
+const byte rx=9;
+const byte tx=8;
+const byte rxd=2;
+const byte txd=3;
+OneWire pin8(8);
+DallasTemperature tempSensor(&pin8);
+DS3231 rtc(A4,A5);
+LiquidCrystal lcd(12,11,4,5,6,7);
+DFRobotDFPlayerMini player;
+SoftwareSerial BTSerial(rx,tx);
+SoftwareSerial DFSerial(rxd,txd);
+int month=1;
+int year=2025;
+int hrs=1;
+int min=1;
+int sec=10;
+int dow=1;
+int date=1;
+Time t;
+int h=0;
+int m=0;
+float temp;
+bool Ibt=0;
+bool Ebt=0;
+bool Sbt=0;
+bool Mbt=0;
+int sno=1;
+String D[]={"","MON","TUE","WED","THU","FRI","SAT","SUN"};
+String M[]={"","JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};
+const int setting = A0;
+const int inc = A1;
+const int enter = A2;
+const int modes = A3;
+void setup() 
+{
+  lcd.begin(16,2);
+  rtc.begin();
+  tempSensor.begin();
+  BTSerial.begin(9600);
+  DFSerial.begin(9600);
+  lcd.setCursor(5,0);
+  lcd.print("Welcome");
+  delay(2000);
+  lcd.clear();
+  Serial.begin(9600);
+  rtc.setTime(hrs,min,sec);
+  rtc.setDate(date,month,year);
+  rtc.setDOW(dow);
+  pinMode(modes,INPUT_PULLUP);
+  pinMode(setting,INPUT_PULLUP);
+  pinMode(inc,INPUT_PULLUP);
+  pinMode(enter,INPUT_PULLUP);
+}
+void alarm_mode()
+{
+  lcd.clear();
+  delay(250);
+  lcd.setCursor(0,0);
+  lcd.print("Set Alarm");
+  lcd.setCursor(0,1);
+  lcd.print(h);
+  Serial.print(digitalRead(A0));
+  while(1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (h>=25)
+    {
+      h=0;
+      lcd.setCursor(0,1);
+      lcd.print(h);
+      lcd.setCursor(1,1);
+      lcd.print(" ");
+    }
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      h=h+1;
+      lcd.setCursor(0,1);
+      lcd.print(h);
+      Ibt=0;
+    }
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  lcd.setCursor(2,1);
+  lcd.print(":");
+  lcd.print(m);
+  while(1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (m>=60)
+    {
+      m=0;
+      lcd.setCursor(3,1);
+      lcd.print(m);
+      lcd.setCursor(4,1);
+      lcd.print(" ");
+    }
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      m=m+1;
+      lcd.setCursor(3,1);
+      lcd.print(m);
+      Ibt=0;
+    }
+    if (digitalRead(enter)==LOW || Ebt==1) 
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  lcd.clear();
+  return;
+}
+void time_set()
+{
+  lcd.clear();
+  lcd.setCursor(0,0);
+  lcd.print("Set Time");
+  lcd.setCursor(0,1);
+  lcd.print(hrs);
+  while(1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (hrs>=25)
+    {
+      hrs=0;
+      lcd.setCursor(0,1);
+      lcd.print(h);
+      lcd.setCursor(1,1);
+      lcd.print(" ");
+    }
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      hrs=hrs+1;
+      lcd.setCursor(0,1);
+      lcd.print(hrs);
+      Ibt=0;
+      BTSerial.write(hrs);
+    }
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  lcd.setCursor(2,1);
+  lcd.print(":");
+  lcd.print(min);
+  while(1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (min>=60)
+    {
+      min=0;
+      lcd.setCursor(3,1);
+      lcd.print(min);
+      lcd.setCursor(4,1);
+      lcd.print(" ");
+    }
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      min=min+1;
+      lcd.setCursor(3,1);
+      lcd.print(min);
+      Ibt=0;
+    }
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  rtc.setTime(hrs,min,sec);
+  return;
+}
+void dow_set()
+{
+  delay(250);
+  lcd.clear();
+  lcd.print("Set Day");
+  lcd.setCursor(0,1);
+  lcd.print(D[dow]);
+  while (1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      dow++;
+      if (dow>=8)
+      {
+        dow=1;
+      }
+      lcd.setCursor(0,1);
+      lcd.print(D[dow]);
+      Ibt=0;
+    }
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  lcd.clear();
+  rtc.setDOW(dow);
+  return;
+}
+void month_date_year_set()
+{
+  delay(250);
+  lcd.clear();
+  lcd.print("Set Date");
+  lcd.setCursor(0,1);
+  lcd.print(date);
+  while (1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (month==1 || month==3 || month==5 || month==7 || month==8 || month==10 || month==12)
+    {
+      if (digitalRead(inc)==LOW || Ibt==1)
+      {
+        delay(250);
+        date++;
+        if (date>=32)
+        {
+          date=1;
+          lcd.setCursor(1,1);
+          lcd.print(" ");
+        }
+        lcd.setCursor(0,1);
+        lcd.print(date);
+        Ibt=0;
+      }
+      if (digitalRead(enter)==LOW || Ebt==1)
+      {
+        delay(250);
+        Ebt=0;
+        break;
+      }
+    }
+    if (month==4 || month==6 || month==9 || month==11)
+    {
+      if (digitalRead(inc)==LOW || Ibt==1)
+      {
+        delay(250);
+        date++;
+        if (date>=31)
+        {
+          date=1;
+          lcd.setCursor(1,1);
+          lcd.print(" ");
+        }
+        lcd.setCursor(0,1);
+        lcd.print(date);
+        Ibt=0;
+      }
+      if (digitalRead(enter)==LOW || Ebt==1)
+      {
+        delay(250);
+        Ebt=0;
+        break;
+      }
+    }
+    if (month==2)
+    {
+      if (year%4==0)
+      {
+        if (digitalRead(inc)==LOW || Ibt==1)
+        {
+          delay(250);
+          date++;
+          if (date>=30)
+          {
+            date=1;
+            lcd.setCursor(1,1);
+            lcd.print(" ");
+          }
+          lcd.setCursor(0,1);
+          lcd.print(date);
+          Ibt=0;
+        }
+        if (digitalRead(enter)==LOW || Ebt==1)
+        {
+          delay(250);
+          Ebt=0;
+          break;
+        }
+      }
+      else
+      {
+        if (digitalRead(inc)==LOW || Ibt==1)
+        {
+          delay(250);
+          date++;
+          if (date>=29)
+          {
+            date=1;
+            lcd.setCursor(1,1);
+            lcd.print(" ");
+          }
+          lcd.setCursor(0,1);
+          lcd.print(date);
+          Ibt=0;
+        }
+        if (digitalRead(enter)==LOW || Ebt==1)
+        {
+          delay(250);
+          Ebt=0;
+          break;
+        }
+      }
+    }
+  }
+  lcd.clear();
+  lcd.print("Set Month");
+  lcd.setCursor(0,1);
+  lcd.print(M[month]);
+  while (1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      month++;
+      if (month>=13)
+      {
+        month=1;
+      }
+      lcd.setCursor(0,1);
+      lcd.print(M[month]);
+      Ibt=0;
+    }
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  lcd.clear();
+  lcd.print("Set Year");
+  lcd.setCursor(0,1);
+  lcd.print(year);
+  while (1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+    }  
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      delay(250);
+      year++;
+      if (year>=2051)
+      {
+        year=2025;
+      }
+      lcd.setCursor(0,1);
+      lcd.print(year);
+      Ibt=0;
+    }
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      delay(250);
+      Ebt=0;
+      break;
+    }
+  }
+  rtc.setDate(date,month,year);
+  lcd.clear();
+  return;
+}
+void out_temp_mode()
+{
+  delay(250);
+  lcd.clear();
+  while (1)
+  {
+    while (BTSerial.available()) 
+    {
+      char data = (char) BTSerial.read();
+      Serial.print(data); // send to serial monitor
+      if (data=='I')
+      { 
+        Ibt=1;
+      }
+      if (data=='E')
+      {
+        Ebt=1;
+      }
+      if (data=='S')
+      {
+        Sbt=1;
+      }
+      if (data=='M')
+      {
+        Mbt=1;
+      }
+    }  
+    lcd.setCursor(0,0);
+    lcd.print("Temperature Mode");
+    lcd.setCursor(0,1);
+    lcd.print("Enter-C Inc-F");
+    if (digitalRead(enter)==LOW || Ebt==1)
+    {
+      lcd.clear();
+      lcd.print("In C");
+      while(1)
+      {
+         while (BTSerial.available()) 
+        {
+          char data = (char) BTSerial.read();
+          Serial.print(data); // send to serial monitor
+          if (data=='S')
+          {
+            Sbt=1;
+          }
+        }  
+        tempSensor.requestTemperatures();
+        lcd.setCursor(0,1);
+        lcd.print(tempSensor.getTempCByIndex(0));
+        if (digitalRead(setting)==LOW || Sbt==1)
+        {
+          delay(250);
+          Sbt=0;
+          break;
+        }
+      }
+      Ebt=0;
+    }
+    if (digitalRead(inc)==LOW || Ibt==1)
+    {
+      lcd.clear();
+      lcd.print("In F");
+      while(1)
+      {
+        while (BTSerial.available()) 
+        {
+          char data = (char) BTSerial.read();
+          Serial.print(data); // send to serial monitor
+          if (data=='S')
+          {
+            Sbt=1;
+          }
+        }  
+        tempSensor.requestTemperatures();
+        lcd.setCursor(0,1);
+        lcd.print(tempSensor.getTempFByIndex(0));
+        if (digitalRead(setting)==LOW || Sbt==1)
+        {
+          delay(250);
+          Sbt=0;
+          break;
+        }
+      }
+      Ibt=0;
+    }
+    if (digitalRead(modes)==LOW || Mbt==1)
+    {
+      delay(250);
+      Mbt=0;
+      break;
+    }
+  }
+  lcd.clear();
+  return;
+}
+void play_song()
+{
+  delay(250);
+  lcd.clear();
+  lcd.print("Playing-");
+  lcd.print(sno);
+  if (player.begin(DFSerial)) 
+  {
+    player.volume(30);
+    player.playMp3Folder(1);
+  }
+  while (1)
+  {
+    if (digitalRead(inc)==LOW)
+    {
+      delay(250);
+      lcd.clear();
+      lcd.print("Playing-");
+      sno++;
+      if (sno>player.readFileCounts())
+      {
+        sno=1;
+      }
+      lcd.print(sno);
+      player.playMp3Folder(sno);
+    }
+    if (digitalRead(enter)==LOW)
+    {
+      delay(250);
+      sno=1;
+      player.stop();
+      break;
+    }
+  }
+  return;
+}
+void trig_alarm()
+{
+  lcd.clear();
+  lcd.print("Wake UP!");
+  lcd.setCursor(0,1);
+  lcd.print(h);
+  lcd.print(":");
+  lcd.print(m);
+  if (player.begin(DFSerial)) 
+  {
+    player.volume(30);
+    player.playMp3Folder(4);
+    player.loop(4);
+  }
+  while (1)
+  {
+    if (digitalRead(inc)==LOW)
+    {
+      delay(250);
+      m=m+10;
+      lcd.clear();
+      lcd.print("Snoose for 10 min");
+      delay(2000);
+      player.stop();
+      break;
+    }
+    if (digitalRead(enter)==LOW)
+    {
+      delay(250);
+      h=0;
+      m=0;
+      player.stop();
+      break;
+    }
+  }
+  lcd.clear();
+  return;
+}
+void loop() 
+{
+  lcd.setCursor(5,0);
+  temp=rtc.getTemp();
+  t=rtc.getTime();
+  lcd.print(t.hour);
+  lcd.print(":");
+  lcd.print(t.min);
+  lcd.print(":");
+  lcd.print(t.sec);
+  lcd.setCursor(0,0);
+  lcd.print(date);
+  lcd.setCursor(0,1);
+  lcd.print(temp);
+  lcd.setCursor(13,0);
+  lcd.print(D[dow]);
+  lcd.setCursor(6,1);
+  lcd.print(M[month]);
+  lcd.setCursor(11,1);
+  lcd.print(year);
+  lcd.setCursor(5,0);
+  if (digitalRead(setting)==LOW /*|| ((char)BTSerial.read())=='S'*/)
+  {
+    Serial.print("LOL");
+    delay(250);
+    time_set();
+    alarm_mode();
+    dow_set();
+    month_date_year_set();
+  }
+  if (digitalRead(modes)==LOW)
+  {
+    delay(250);
+    play_song();
+    out_temp_mode();
+  }
+  if (t.hour==h && t.min==m)
+  {
+    trig_alarm();
+  }
+  while (BTSerial.available()) 
+  {
+    char data = (char) BTSerial.read();
+    Serial.print(data); // send to serial monitor
+    if (data=='S')
+    {
+      Serial.print("LOL");
+      delay(250);
+      time_set();
+      alarm_mode();
+      dow_set();
+      month_date_year_set();
+    }
+    if (data=='M')
+    {
+      play_song();
+      out_temp_mode();
+      delay(250);
+    }
+    if (data=='D')
+    {
+      BTSerial.write(hrs);
+      delay(500);
+    }
+  }  
+}
+
